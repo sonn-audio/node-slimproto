@@ -1,6 +1,6 @@
 # @lox-audioserver/node-slimproto
 
-SlimProto server/client utilities for controlling Squeezebox-compatible players from Node.js. This is a TypeScript port of aioslimproto with the full server + player-control implementation used by lox-audioserver.
+SlimProto server/client utilities for controlling Squeezebox-compatible players from Node.js. This is a TypeScript port of aioslimproto with the full server + player-control implementation used by Sonn core.
 
 ## Quick start (server)
 
