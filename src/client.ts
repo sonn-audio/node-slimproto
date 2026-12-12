@@ -127,9 +127,24 @@ export class SlimClient {
     return Array.isArray(codecs) ? codecs : FALLBACK_CODECS;
   }
 
+  /**
+   * The highest sample rate the player reports in its HELO, or the fallback when it reports none.
+   * Use `reportedMaxSampleRate` to tell a reported rate from the fallback.
+   */
   public get maxSampleRate(): number {
-    const rate = (this.capabilities as Record<string, unknown>).MaxSampleRate;
-    return typeof rate === 'number' ? rate : FALLBACK_SAMPLE_RATE;
+    return this.reportedMaxSampleRate ?? FALLBACK_SAMPLE_RATE;
+  }
+
+  /**
+   * The highest sample rate the player reports in its HELO, or null when it reports none.
+   *
+   * Squeezelite sends `MaxSampleRate=192000`; the hardware Squeezeboxes send no such field. The
+   * capabilities are kept as the text of the HELO, so the value arrives as a string.
+   */
+  public get reportedMaxSampleRate(): number | null {
+    const raw = (this.capabilities as Record<string, unknown>).MaxSampleRate;
+    const rate = typeof raw === 'string' && /^\d+$/.test(raw.trim()) ? Number(raw) : raw;
+    return typeof rate === 'number' && Number.isFinite(rate) && rate > 0 ? rate : null;
   }
 
   public get firmware(): string {
