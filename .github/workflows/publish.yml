@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # Trusted publishing: npm takes a short-lived OIDC token from this job instead of a stored
+      # token, which npm no longer lets last.
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -18,8 +21,11 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           registry-url: https://registry.npmjs.org
+
+      - name: Use npm with trusted publishing
+        run: npm install -g npm@^11.5.1
 
       - name: Install deps
         run: npm ci
@@ -27,7 +33,16 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Publish
-        run: npm publish
+      - name: Ensure tag matches package version
+        if: github.ref_type == 'tag'
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "$PKG_VERSION" != "${TAG#v}" ]; then
+            echo "Package version $PKG_VERSION does not match tag $TAG"
+            exit 1
+          fi
+
+      - name: Publish
+        run: npm publish --access public
